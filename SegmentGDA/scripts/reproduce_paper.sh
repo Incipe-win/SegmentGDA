@@ -2,7 +2,7 @@
 # ============================================================
 # SegmentGDA Paper Reproduction Script
 # ============================================================
-# Reproduces all main paper results.
+# Reproduces all main paper results with automatic resume.
 #
 # Paper results:
 #   COCO-20i:   1-shot 42.1%, 5-shot 62.5%
@@ -11,14 +11,18 @@
 #   PASCAL-5i:  1-shot 59.5%, 5-shot 82.2%
 #
 # Prerequisites:
-#   1. Download checkpoints: bash scripts/download_checkpoints.sh
-#   2. Prepare dataset: see README.md for data preparation
-#   3. Install dependencies: pip install -r requirements.txt
+#   1. Download checkpoints: bash SegmentGDA/scripts/download_checkpoints.sh
+#   2. Prepare dataset: see README.md
+#   3. export DATAPATH=/path/to/datasets
 #
 # Usage:
-#   bash scripts/reproduce_paper.sh [benchmark] [shot]
-#   e.g. bash scripts/reproduce_paper.sh coco 5
-#        bash scripts/reproduce_paper.sh all all
+#   bash SegmentGDA/scripts/reproduce_paper.sh [benchmark] [shot]
+#
+#   e.g. bash SegmentGDA/scripts/reproduce_paper.sh coco 5
+#        bash SegmentGDA/scripts/reproduce_paper.sh all all
+#
+# Resume: already-completed folds are skipped automatically.
+#   FORCE_RERUN=1 bash SegmentGDA/scripts/reproduce_paper.sh  # redo all
 # ============================================================
 
 set -e
@@ -38,15 +42,39 @@ COMMON_ARGS="$COMMON_ARGS --num_points 10 --point_threshold 0.68 --multimask_out
 COMMON_ARGS="$COMMON_ARGS --use_box_prompt --num_merging_masks 5 --use_tta"
 COMMON_ARGS="$COMMON_ARGS --use_dinov2 --use_sam"
 
+# Check if a fold has already been completed (log contains mIoU result)
+is_fold_done() {
+    if [ "${FORCE_RERUN:-0}" = "1" ]; then
+        return 1  # force re-run
+    fi
+    local log_dir="$1"
+    if [ -d "$log_dir" ] && grep -rq "mIoU:" "$log_dir" 2>/dev/null; then
+        return 0  # done
+    fi
+    return 1  # not done
+}
+
+# Run a single fold, skipping if already completed
+run_fold() {
+    local label="$1" log_dir="$2"; shift 2
+    # remaining args are passed to python
+    if is_fold_done "$log_dir"; then
+        local miou
+        miou=$(grep -rh "mIoU:" "$log_dir" 2>/dev/null | tail -1 | sed -n 's/.*mIoU: *\([0-9.]*\).*/\1/p')
+        echo "  [SKIP] $label — already done (mIoU: ${miou:-?})"
+        return 0
+    fi
+    echo "  [RUN]  $label"
+    $PYTHON SegmentGDA/main.py "$@"
+}
+
 # ============================================================
 # COCO-20i
 # ============================================================
 run_coco_1shot() {
     echo "=== COCO-20i 1-shot ==="
-    local total=0
     for fold in 0 1 2 3; do
-        echo "--- Fold $fold ---"
-        $PYTHON SegmentGDA/main.py \
+        run_fold "COCO-20i 1-shot fold $fold" "output/coco_1shot/fold${fold}" \
             --benchmark coco --fold $fold --nshot 1 \
             --datapath "$DATAPATH" \
             $COMMON_ARGS \
@@ -59,8 +87,7 @@ run_coco_1shot() {
 run_coco_5shot() {
     echo "=== COCO-20i 5-shot ==="
     for fold in 0 1 2 3; do
-        echo "--- Fold $fold ---"
-        $PYTHON SegmentGDA/main.py \
+        run_fold "COCO-20i 5-shot fold $fold" "output/coco_5shot/fold${fold}" \
             --benchmark coco --fold $fold --nshot 5 \
             --datapath "$DATAPATH" \
             $COMMON_ARGS \
@@ -75,7 +102,7 @@ run_coco_5shot() {
 # ============================================================
 run_fss_1shot() {
     echo "=== FSS-1000 1-shot ==="
-    $PYTHON SegmentGDA/main.py \
+    run_fold "FSS-1000 1-shot fold 0" "output/fss_1shot/fold0" \
         --benchmark fss --fold 0 --nshot 1 \
         --datapath "$DATAPATH" \
         $COMMON_ARGS \
@@ -86,7 +113,7 @@ run_fss_1shot() {
 
 run_fss_5shot() {
     echo "=== FSS-1000 5-shot ==="
-    $PYTHON SegmentGDA/main.py \
+    run_fold "FSS-1000 5-shot fold 0" "output/fss_5shot/fold0" \
         --benchmark fss --fold 0 --nshot 5 \
         --datapath "$DATAPATH" \
         $COMMON_ARGS \
@@ -101,8 +128,7 @@ run_fss_5shot() {
 run_lvis_1shot() {
     echo "=== LVIS-92i 1-shot ==="
     for fold in 0 1 2 3 4 5 6 7 8 9; do
-        echo "--- Fold $fold ---"
-        $PYTHON SegmentGDA/main.py \
+        run_fold "LVIS-92i 1-shot fold $fold" "output/lvis_1shot/fold${fold}" \
             --benchmark lvis --fold $fold --nshot 1 \
             --datapath "$DATAPATH" \
             $COMMON_ARGS \
@@ -115,8 +141,7 @@ run_lvis_1shot() {
 run_lvis_5shot() {
     echo "=== LVIS-92i 5-shot ==="
     for fold in 0 1 2 3 4 5 6 7 8 9; do
-        echo "--- Fold $fold ---"
-        $PYTHON SegmentGDA/main.py \
+        run_fold "LVIS-92i 5-shot fold $fold" "output/lvis_5shot/fold${fold}" \
             --benchmark lvis --fold $fold --nshot 5 \
             --datapath "$DATAPATH" \
             $COMMON_ARGS \
@@ -132,8 +157,7 @@ run_lvis_5shot() {
 run_pascal_1shot() {
     echo "=== PASCAL-5i 1-shot ==="
     for fold in 0 1 2 3; do
-        echo "--- Fold $fold ---"
-        $PYTHON SegmentGDA/main.py \
+        run_fold "PASCAL-5i 1-shot fold $fold" "output/pascal_1shot/fold${fold}" \
             --benchmark pascal --fold $fold --nshot 1 \
             --datapath "$DATAPATH" \
             $COMMON_ARGS \
@@ -146,8 +170,7 @@ run_pascal_1shot() {
 run_pascal_5shot() {
     echo "=== PASCAL-5i 5-shot ==="
     for fold in 0 1 2 3; do
-        echo "--- Fold $fold ---"
-        $PYTHON SegmentGDA/main.py \
+        run_fold "PASCAL-5i 5-shot fold $fold" "output/pascal_5shot/fold${fold}" \
             --benchmark pascal --fold $fold --nshot 5 \
             --datapath "$DATAPATH" \
             $COMMON_ARGS \
