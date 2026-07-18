@@ -25,7 +25,7 @@ SegmentGDA extracts dense patch features from support and query images using a f
 git clone https://github.com/your-username/SegmentGDA.git
 cd SegmentGDA
 
-# Install dependencies (creates venv automatically)
+# Install dependencies (creates venv, installs correct PyTorch CUDA version)
 uv sync
 
 # Optional: DINOv3 + SAM2 extended backbones
@@ -33,11 +33,7 @@ uv sync --extra dinov3
 uv sync --extra sam2
 ```
 
-If you don't use `uv`, install with pip:
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install torch torchvision numpy opencv-python Pillow scikit-learn scipy tqdm pycocotools
-```
+> **Requirements**: Python >= 3.10, NVIDIA GPU with driver >= 525 (CUDA 12.0+). The project pins PyTorch CUDA 12.1 which is compatible with drivers supporting CUDA 12.0–12.8.
 
 ### 2. Download Checkpoints
 
