@@ -181,7 +181,7 @@ SegmentGDA/
 - **Paper method**: DINOv2 ViT-L/14 + SAM ViT-H. Always use `--use_dinov2 --use_sam` for paper results.
 - **Extended method**: DINOv3 + SAM2 (remove those flags). Requires `uv sync --extra dinov3` and `uv sync --extra sam2`.
 - **Script execution**: All `SegmentGDA/scripts/*.sh` must be run from the repo root directory.
-- **GPU requirement**: SAM ViT-H requires ~8 GB GPU memory. A single NVIDIA GPU (e.g., A100, V100, RTX 3090) is sufficient.
+- **GPU requirement**: SAM ViT-H requires ~8 GB GPU memory. A single NVIDIA GPU (e.g., RTX 2080 Ti, RTX 3090, A100, V100) is sufficient. Original experiments were conducted on an RTX 2080 Ti (11 GB).
 - **Python version**: >= 3.10 (tested with 3.10). The included `.python-version` file is for `uv` / `pyenv`.
 
 ## Citation
