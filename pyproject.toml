@@ -1,0 +1,23 @@
+[project]
+name = "segmentgda"
+version = "1.0.0"
+description = "Training-Free Few-Shot Segmentation via Gaussian Discriminant Analysis on Vision Foundation Features"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.5",
+    "torchvision>=0.20",
+    "numpy>=2.1",
+    "opencv-python>=4.12",
+    "Pillow>=11.0",
+    "scikit-learn>=1.7",
+    "scipy>=1.15",
+    "tqdm>=4.65",
+    "pycocotools>=2.0",
+]
+
+[project.optional-dependencies]
+dinov3 = ["transformers>=4.57"]
+sam2 = ["sam2"]
+
+[tool.uv]
+dev-dependencies = []
