@@ -33,7 +33,18 @@ cd "$PROJECT_DIR"
 
 # Default dataset path (override with env variable)
 DATAPATH="${DATAPATH:-./data}"
-PYTHON="${PYTHON:-python}"
+
+# Auto-detect python: prefer uv run, then .venv, then system python
+if [ -n "${PYTHON:-}" ]; then
+    :  # use explicitly set PYTHON
+elif [ -f "$PROJECT_DIR/.venv/bin/python" ]; then
+    PYTHON="$PROJECT_DIR/.venv/bin/python"
+elif command -v uv &>/dev/null; then
+    PYTHON="uv run python"
+else
+    PYTHON="python"
+fi
+echo "Using: $PYTHON"
 
 # Paper configuration (DINOv2 ViT-L + SAM ViT-H)
 COMMON_ARGS="--img-size 1024 --temperature 0.12 --regularization 1e-4"
