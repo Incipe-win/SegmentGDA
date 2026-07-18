@@ -183,8 +183,108 @@ if [ "$BENCHMARK" = "all" ] || [ "$BENCHMARK" = "pascal" ]; then
     if [ "$SHOT" = "all" ] || [ "$SHOT" = "5" ]; then run_pascal_5shot; fi
 fi
 
-echo ""
-echo "============================================"
-echo " All evaluations completed!"
-echo " Results saved to output/"
-echo "============================================"
+# ============================================================
+# Results Summary
+# ============================================================
+set +e  # Don't abort on grep/awk errors in summary
+
+print_summary() {
+    echo ""
+    echo "============================================"
+    echo "  SegmentGDA Paper Reproduction Results"
+    echo "============================================"
+    echo ""
+    printf "  %-16s %6s %8s %8s %8s\n" "Benchmark" "Fold" "mIoU" "Mean" "Paper"
+    printf "  %-16s %6s %8s %8s %8s\n" "----------------" "-----" "--------" "--------" "--------"
+
+    # extract_miou <log_dir> -> prints mIoU value or empty
+    extract_miou() {
+        if [ -d "$1" ]; then
+            # find the last "mIoU:" line across all log.txt files, extract the number
+            grep -rh "mIoU:" "$1" 2>/dev/null | tail -1 | sed -n 's/.*mIoU: *\([0-9.]*\).*/\1/p'
+        fi
+    }
+
+    # summarize_one <label> <paper_val> <output_dir> <folds...>
+    summarize_one() {
+        local label="$1"; local paper="$2"; local dir="$3"; shift 3
+        local folds="$*"
+        local total=0.0 count=0 first=1
+
+        for fold in $folds; do
+            local log_dir="${dir}/fold${fold}"
+            local miou
+            miou=$(extract_miou "$log_dir")
+            if [ -n "$miou" ]; then
+                # Use awk for float arithmetic (more portable than bc)
+                total=$(awk "BEGIN {printf \"%.4f\", $total + $miou}")
+                count=$((count + 1))
+                if [ $first -eq 1 ]; then
+                    printf "  %-16s %6s %8.2f" "$label" "$fold" "$miou"
+                    first=0
+                else
+                    printf "  %-16s %6s %8.2f\n" "" "$fold" "$miou"
+                fi
+            else
+                if [ $first -eq 1 ]; then
+                    printf "  %-16s %6s %8s" "$label" "$fold" "N/A"
+                    first=0
+                else
+                    printf "  %-16s %6s %8s\n" "" "$fold" "N/A"
+                fi
+            fi
+        done
+
+        if [ $count -gt 0 ]; then
+            local mean
+            mean=$(awk "BEGIN {printf \"%.1f\", $total / $count}")
+            printf " %8.1f %8s\n" "$mean" "$paper"
+        elif [ $first -eq 0 ]; then
+            # Printed fold lines but no data — close the row
+            printf " %8s %8s\n" "N/A" "$paper"
+        fi
+    }
+
+    # Only print benchmarks that were actually run
+    if [ "$BENCHMARK" = "all" ] || [ "$BENCHMARK" = "coco" ]; then
+        if [ "$SHOT" = "all" ] || [ "$SHOT" = "1" ]; then
+            summarize_one "COCO-20i 1-shot"  "42.1" "output/coco_1shot"  0 1 2 3
+        fi
+        if [ "$SHOT" = "all" ] || [ "$SHOT" = "5" ]; then
+            summarize_one "COCO-20i 5-shot"  "62.5" "output/coco_5shot"  0 1 2 3
+        fi
+    fi
+
+    if [ "$BENCHMARK" = "all" ] || [ "$BENCHMARK" = "fss" ]; then
+        if [ "$SHOT" = "all" ] || [ "$SHOT" = "1" ]; then
+            summarize_one "FSS-1000 1-shot"  "82.9" "output/fss_1shot"   0
+        fi
+        if [ "$SHOT" = "all" ] || [ "$SHOT" = "5" ]; then
+            summarize_one "FSS-1000 5-shot"  "89.8" "output/fss_5shot"   0
+        fi
+    fi
+
+    if [ "$BENCHMARK" = "all" ] || [ "$BENCHMARK" = "lvis" ]; then
+        if [ "$SHOT" = "all" ] || [ "$SHOT" = "1" ]; then
+            summarize_one "LVIS-92i 1-shot"  "26.2" "output/lvis_1shot"  0 1 2 3 4 5 6 7 8 9
+        fi
+        if [ "$SHOT" = "all" ] || [ "$SHOT" = "5" ]; then
+            summarize_one "LVIS-92i 5-shot"  "41.8" "output/lvis_5shot"  0 1 2 3 4 5 6 7 8 9
+        fi
+    fi
+
+    if [ "$BENCHMARK" = "all" ] || [ "$BENCHMARK" = "pascal" ]; then
+        if [ "$SHOT" = "all" ] || [ "$SHOT" = "1" ]; then
+            summarize_one "PASCAL-5i 1-shot" "59.5" "output/pascal_1shot" 0 1 2 3
+        fi
+        if [ "$SHOT" = "all" ] || [ "$SHOT" = "5" ]; then
+            summarize_one "PASCAL-5i 5-shot" "82.2" "output/pascal_5shot" 0 1 2 3
+        fi
+    fi
+
+    echo ""
+    echo "  Logs saved to output/"
+    echo "============================================"
+}
+
+print_summary
