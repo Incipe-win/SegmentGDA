@@ -25,30 +25,36 @@ SegmentGDA extracts dense patch features from support and query images using a f
 git clone https://github.com/your-username/SegmentGDA.git
 cd SegmentGDA
 
-# Install dependencies
+# Install dependencies (creates venv automatically)
 uv sync
 
-# Optional backbones
-uv sync --extra dinov3   # DINOv3 (HuggingFace)
-uv sync --extra sam2     # SAM2
+# Optional: DINOv3 + SAM2 extended backbones
+uv sync --extra dinov3
+uv sync --extra sam2
+```
+
+If you don't use `uv`, install with pip:
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install torch torchvision numpy opencv-python Pillow scikit-learn scipy tqdm pycocotools
 ```
 
 ### 2. Download Checkpoints
 
 ```bash
-bash scripts/download_checkpoints.sh
+bash SegmentGDA/scripts/download_checkpoints.sh
 ```
 
-This downloads:
+This downloads to `checkpoints/`:
 - DINOv2 ViT-L/14 pretrained weights (~1.1 GB)
 - SAM ViT-H checkpoint (~2.4 GB)
 
 ### 3. Prepare Datasets
 
-Follow [GF-SAM's dataset preparation guide](https://github.com/ANDYZAQ/GF-SAM/blob/master/datasets/README.md). The code expects the same directory layout:
+Follow [GF-SAM's dataset preparation guide](https://github.com/ANDYZAQ/GF-SAM/blob/master/datasets/README.md). The code expects the same directory layout under a single parent directory:
 
 ```
-datasets/
+$DATAPATH/
 ├── COCO2014/           # COCO-20i
 │   ├── annotations/
 │   ├── train2014/
@@ -66,25 +72,40 @@ datasets/
     └── SegmentationClassAug/
 ```
 
-Set `--datapath` to the parent `datasets/` directory:
+Set the environment variable to your dataset parent directory:
 ```bash
 export DATAPATH=/path/to/datasets
 ```
 
+> **Note for LVIS**: LVIS-92i requires `detectron2` for polygon mask decoding. Install it separately:
+> ```bash
+> pip install detectron2 -f https://dl.fbaipublicfiles.com/detectron2/wheels/cu121/torch2.5/index.html
+> ```
+> COCO, PASCAL, and FSS benchmarks do not need detectron2.
+
 ### 4. Run Evaluation
 
-Reproduce all paper results:
+All scripts should be run from the **repo root** (`SegmentGDA/`). They read `$DATAPATH` from the environment.
+
+**Reproduce all paper results:**
 ```bash
 bash SegmentGDA/scripts/reproduce_paper.sh
 ```
 
-Or run specific benchmarks:
+**Or run a single benchmark:**
+```bash
+bash SegmentGDA/scripts/coco_1shot.sh
+bash SegmentGDA/scripts/pascal_5shot.sh
+# etc.
+```
+
+**Or run manually with full control:**
 ```bash
 uv run python SegmentGDA/main.py \
     --benchmark pascal \
     --fold 0 \
     --nshot 5 \
-    --datapath ./data \
+    --datapath "$DATAPATH" \
     --img-size 1024 \
     --temperature 0.12 \
     --use_dinov2 --use_sam \
@@ -93,7 +114,7 @@ uv run python SegmentGDA/main.py \
     --num_points 10 --point_threshold 0.68
 ```
 
-See `SegmentGDA/scripts/` for per-benchmark scripts.
+See `SegmentGDA/scripts/` for all per-benchmark scripts.
 
 ## Configuration
 
@@ -157,8 +178,11 @@ SegmentGDA/
 
 ## Notes
 
-- **Paper method**: DINOv2 ViT-L/14 + SAM ViT-H. Use `--use_dinov2 --use_sam`.
-- **DINOv3**: `uv sync --extra dinov3`. **SAM2**: `uv sync --extra sam2`.
+- **Paper method**: DINOv2 ViT-L/14 + SAM ViT-H. Always use `--use_dinov2 --use_sam` for paper results.
+- **Extended method**: DINOv3 + SAM2 (remove those flags). Requires `uv sync --extra dinov3` and `uv sync --extra sam2`.
+- **Script execution**: All `SegmentGDA/scripts/*.sh` must be run from the repo root directory.
+- **GPU requirement**: SAM ViT-H requires ~8 GB GPU memory. A single NVIDIA GPU (e.g., A100, V100, RTX 3090) is sufficient.
+- **Python version**: >= 3.10 (tested with 3.10). The included `.python-version` file is for `uv` / `pyenv`.
 
 ## Citation
 

@@ -409,7 +409,6 @@ class GDASegmentor:
         # === PAMR: Pixel-Adaptive Mask Refinement (from NACLIP) ===
         # 利用图像的颜色/纹理信息精细化概率图边界
         if self.pamr is not None and self.gda_config.get("use_pamr", True):
-            print("111111111" * 50)
             # 准备图像 (需要调整到概率图大小再应用 PAMR)
             # 将 tar_img 缩放到合适大小
             tar_img_pamr = F.interpolate(
