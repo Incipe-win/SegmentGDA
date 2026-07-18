@@ -13,7 +13,7 @@
 
 set -e
 
-CHECKPOINT_DIR="$(cd "$(dirname "$0")/../../checkpoints" && pwd)"
+CHECKPOINT_DIR="$(cd "$(dirname "$0")" && cd ../.. && pwd)/checkpoints"
 mkdir -p "$CHECKPOINT_DIR"
 
 echo "============================================"
