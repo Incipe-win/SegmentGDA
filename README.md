@@ -16,6 +16,7 @@ PASCAL-5i per-fold: 1-shot [55.3, 62.9, 60.6, 59.0], 5-shot [79.9, 83.0, 81.7, 8
 ## Method Overview
 
 SegmentGDA extracts dense patch features from support and query images using a frozen **DINOv2 ViT-L/14** encoder, models the foreground and background class-conditional distributions via **Gaussian Discriminant Analysis (GDA)** with shared full covariance and LDA regularization, then generates probabilistic point prompts to drive **SAM ViT-H** for final mask prediction. The entire pipeline requires **no training, fine-tuning, or learnable parameters**.
+![](./segmentgda_model.png)
 
 ## Quick Start
 
@@ -184,11 +185,13 @@ SegmentGDA/
 
 If you find this work useful, please cite:
 ```bibtex
-@article{segmentgda,
-  title={Training-Free Few-Shot Segmentation via Gaussian Discriminant Analysis on Vision Foundation Features},
-  author={...},
-  journal={...},
-  year={2025}
+@inproceedings{
+anonymous2026segmentgda,
+title={Segment{GDA}: Training-Free Few-Shot Segmentation via Gaussian Discriminant Analysis on Vision Foundation Features},
+author={Anonymous},
+booktitle={34th ACM International Conference on Multimedia},
+year={2026},
+url={https://openreview.net/forum?id=jl57Bv6gfT}
 }
 ```
 
